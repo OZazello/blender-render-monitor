@@ -1,6 +1,38 @@
 """Persistent Blender preferences. Toolbar switches affect the open window only."""
 from pathlib import Path
 import bpy
+import json
+
+FIELDS = ("mode","sound","pin","file")
+
+
+def transfer_path():
+    return Path(bpy.utils.user_resource("CONFIG",create=True))/"render_monitor_preferences.json"
+
+
+def backup():
+    prefs = current()
+    if prefs:
+        try:
+            data = {name:getattr(prefs,name) for name in FIELDS}
+            transfer_path().write_text(json.dumps(data),encoding="utf8")
+        except OSError as exc:
+            print("Render Monitor preferences:",exc)
+
+
+def restore():
+    prefs = current()
+    if not prefs or any(prefs.is_property_set(name) for name in FIELDS):
+        return
+    try:
+        data = json.loads(transfer_path().read_text(encoding="utf8"))
+        for name in FIELDS:
+            setattr(prefs,name,data[name])
+    except FileNotFoundError:
+        pass
+    except (KeyError,OSError,ValueError,TypeError) as exc:
+        print("Render Monitor preferences:",exc)
+
 
 
 def current():

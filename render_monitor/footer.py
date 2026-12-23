@@ -25,6 +25,7 @@ def draw(self, ctx):
     width = ctx.region.width / ctx.preferences.system.ui_scale
     mini = placement.expanded is not None
     running = bpy.app.is_job_running("RENDER")
+    seq = False
     if mini:
         layout.label(text="", icon="GRIP")
     if running:
@@ -38,15 +39,28 @@ def draw(self, ctx):
         if width >= 655:
             layout.separator(factor=8)
     else:
-        layout.operator("render.monitor_action", text="Render", icon="RENDER_STILL").action = "RENDER"
-        resume = layout.row()
-        resume.enabled = bool(s and s.stopped is not None and s.status != "Complete")
-        resume.operator("render.monitor_action", text="Continue Render" if width >= 540 else "",
+        from . import pro
+        if pro and not mini and s and not s.animation and pro.index and not pro.browse:
+            layout.operator("render.monitor_action",text="",icon="SEQ_SEQUENCER").action = "SHOW"
+        seq = pro and pro.index and not mini and (pro.browse or not s or s.animation)
+        group = layout.row(align=True)
+        restart = group.row(align=True)
+        restart.enabled = not hasattr(s,"job_total")
+        restart.operator_context = "INVOKE_DEFAULT"
+        title = "Render Current Frame" if width >= (660 if seq else 460) else ""
+        restart.operator("render.monitor_action", text=title, icon="RENDER_STILL").action = "CURRENT"
+        resume = group.row(align=True)
+        resume.enabled = bool(s and s.stopped is not None and s.status != "Complete"
+                              and (not hasattr(s,"job_total") or
+                                   (pro and not pro.job and pro.jobs.resumable(s,pro.index))))
+        resume.operator("render.monitor_action", text="Continue Render" if width >= (910 if seq else 660) else "",
                         icon="PLAY").action = "CONTINUE"
-        result = layout.row()
+        if seq:
+            pro.toolbar.draw(group,pro.index,width)
+        result = group.row(align=True)
         result.enabled = bool(s and s.history)
         result.operator("render.monitor_action", icon="IMAGE_DATA",
-                        text="Render Result" if not mini and width >= 655 else "").action = "RESULT"
+                        text="Render Result" if not mini and width >= (1035 if seq else 775) else "").action = "RESULT"
         if mini and s:
             layout.separator_spacer()
             layout.label(text=f"{s.status}   {frame_label(s, width)}")
@@ -64,7 +78,7 @@ def draw(self, ctx):
         ("FOLDER", "FILE_FOLDER", "Output"), ("SAVE", "EXPORT", "JSON")
     ]:
         row.operator("render.monitor_action", icon=icon,
-                     text="" if mini or running or width < 525 else label).action = action
+                     text="" if mini or running or width < (745 if seq else 525) else label).action = action
     layout.operator("render.monitor_action", icon="TRIA_DOWN" if mini else "TRIA_UP",
                     text="").action = "TOGGLE"
 

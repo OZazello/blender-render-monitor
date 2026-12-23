@@ -1,8 +1,14 @@
+"""Build the installable Free add-on from this checkout."""
+import ast
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parent
-with ZipFile(root / "render_monitor-0.9.2.zip", "w", ZIP_DEFLATED) as bundle:
-    for source in sorted((root / "render_monitor").glob("*.py")):
+package = root / "render_monitor"
+tree = ast.parse((package / "__init__.py").read_text(encoding="utf8"))
+version = ".".join(map(str, ast.literal_eval(tree.body[0].value)["version"]))
+target = root / f"RenderMonitor-Free-{version}.zip"
+with ZipFile(target, "w", ZIP_DEFLATED) as bundle:
+    for source in sorted([*package.glob("*.py"), package / "chime.wav"]):
         bundle.write(source, source.relative_to(root))
-    bundle.write(root / "render_monitor/chime.wav", "render_monitor/chime.wav")
+print(target.name)

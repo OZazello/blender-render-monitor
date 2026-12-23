@@ -68,6 +68,8 @@ class Session:
 
     @property
     def total(self):
+        if hasattr(self,"job_total"):
+            return self.job_total
         if self.animation is None:
             return None
         return len(range(self.start, self.end + 1, self.step)) if self.animation else 1

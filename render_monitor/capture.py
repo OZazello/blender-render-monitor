@@ -44,6 +44,7 @@ handlers = {name: callback(name) for name in
 
 
 def consume():
+    from . import pro
     global current
     started = completed = False
     while not events.empty():
@@ -51,6 +52,8 @@ def consume():
         if name == "init":
             current = Session(*value)
             controls.initialize(current)
+            if pro:
+                current = pro.begin(current)
             started, completed = True, False
         elif current and current.stopped is None:
             if name == "pre":
@@ -62,15 +65,22 @@ def consume():
             elif name == "write":
                 current.written += 1
                 if value:
-                    current.outputs[current.frame] = value
+                    if pro:
+                        value = pro.written(current, value)
+                    if value:
+                        current.outputs[current.frame] = value
             elif name in {"complete", "cancel"}:
                 completed = name == "complete"
                 current.finish(now, completed)
+                if pro and not pro.job:
+                    pro.save_task(current)
     if current and current.animation is None and bpy.app.is_job_running("RENDER"):
         for win in bpy.context.window_manager.windows:
             op = next((o for o in win.modal_operators if o.bl_idname == "RENDER_OT_render"), None)
             if op:
                 current.animation = op.properties.animation
+                if pro and current.animation:
+                    pro.save_task(current)
                 break
     if current and current.stopped is not None and not bpy.app.is_job_running("RENDER"):
         controls.restore()

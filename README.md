@@ -1,96 +1,48 @@
-# Render Monitor
+# Render Monitor Free
 
-Нативный монитор рендера для Blender. Открывает отдельное окно при запуске рендера, показывает ход работы и время кадров, помогает оценить окончание последовательности и посмотреть уже сохранённые результаты.
+[Download 0.10.20 for Blender](https://github.com/OZazello/blender-render-monitor/releases/download/v0.10.20/RenderMonitor-Free-0.10.20.zip) · [Controls](CONTROLS.en.md) · [Русский](README.ru.md)
 
-**Предварительная версия 0.9.2 · Windows 11 · Blender 5.2.5 LTS stable**
+Track a still or an animation in a separate Blender window. See which frames took longest, check the estimated finish time and inspect a completed frame without leaving the graph. Collapse the window to a draggable strip while you work.
 
-[Скачать ZIP аддона](https://github.com/OZazello/blender-render-monitor/releases/download/v0.9.2/render_monitor-0.9.2.zip) · [Подробное управление](CONTROLS.md)
+![Expanded monitor showing frame progress, sequence progress and frame durations](docs/images/expanded.png)
 
-## Развёрнутая панель
+## Install
 
-![Монитор во время рендера последовательности](docs/images/expanded.png)
+This pre-release targets **Blender 5.2.5 LTS on Windows 11**. Tested with Cycles and Eevee.
 
-- Название проекта, сцена, движок и текущий кадр.
-- Прогресс текущего кадра, сэмплы и оставшееся время, когда движок предоставляет эти данные.
-- Диапазон с учётом шага, число готовых кадров и общий прогресс.
-- Время текущего кадра, общее прошедшее время и среднее время кадра.
-- Прогноз окончания последовательности по последним восьми завершённым кадрам. Первый кадр исключается из прогноза после получения второго, чтобы уменьшить влияние начальной подготовки.
+1. Download the add-on ZIP linked above. Leave it zipped.
+2. In Blender, open **Edit → Preferences → Add-ons** and choose **Install from Disk** from the menu.
+3. Select the ZIP and enable **Render Monitor**.
 
-Окно использует цвета пользовательской темы Blender. Открывается автоматически по F12 и Ctrl+F12. Вызвать его снова можно через **Render → Render Monitor**.
+Press **F12** for a still or **Ctrl+F12** for an animation. The monitor opens automatically. Use **Render → Render Monitor** to open it before starting or bring it back.
 
-## Компактная полоса
+## New in Free since 0.9.2
 
-![Монитор, свёрнутый в одну строку](docs/images/compact.png)
+- Check the project, scene, engine, output filename pattern and frame range before rendering. The output path stays visible during rendering.
+- Drag either end of the bar below the graph to zoom. Drag its middle to scroll through a long sequence.
+- Follow the timeline frame with the red line. Yellow highlights the frame being rendered.
+- Use **Render Current Frame** to render a still. **Shift+click** repeats the last regular render, including an animation.
 
-Крайняя правая стрелка переключает полный и компактный вид. В строке остаются номер кадра, счётчик завершённых кадров, штатный индикатор Blender с крестиком отмены, прогноз окончания и кнопки управления.
+![Ready view with the output pattern and an empty graph](docs/images/ready.png)
 
-Полосу можно перемещать за точки слева. Развёрнутое окно возвращается к сохранённому размеру и следует за новой позицией полосы. Windows 11 добавляет системную тень и скругления при включённых эффектах оформления.
+## Read the graph
 
-## График времени кадров
+Each column represents a frame. Toggle **Show preparation** to include or exclude the time before the first sampling update. The dotted grid helps compare durations. Hover over a completed frame to inspect it.
 
-![Длительности 100 отрендеренных кадров](docs/images/frame-times.png)
+![Frame durations and the navigation bar](docs/images/frame-times.png)
 
-Сетка формируется по диапазону последовательности. Столбцы занимают всю ширину графика и подстраиваются под число видимых кадров.
+Compare RGB and alpha or browse EXR channels with the mouse wheel. Use **Render Result** for the full image.
 
-- Пока кадр рендерится, его столбец заполняется по доле сэмплов, если она известна.
-- У готового кадра высота отражает фактическую длительность относительно самого долгого кадра.
-- Для длинной последовательности видимый участок следует за текущим кадром.
-- Подписи разрежаются при уменьшении окна.
+![Frame preview and channel controls](docs/images/preview-channels.png)
 
-Зелёный участок снизу показывает подготовку, синий над ним — остальную работу. Флажок **(Show preparation)** рядом с **Frame duration** убирает подготовку из всех столбцов и пересчитывает масштаб. Среднее, история и прогноз сохраняют полные времена. В подсказке видны подготовка, остальная работа и общее время. Граница подготовки приблизительная и определяется по первому сообщению о сэмплировании.
+## Keep progress in sight
 
-## Превью и каналы
+Click the far-right arrow to collapse the monitor. Drag the dots on the left to reposition it. Pin the strip above other windows or turn on a completion sound.
 
-![Подсказка кадра с Combined, Alpha и каналами EXR](docs/images/preview-channels.png)
+![Compact render monitor](docs/images/compact.png)
 
-Наведите курсор на столбец, чтобы увидеть доступную информацию о кадре.
+**Continue Render** resumes an interrupted image sequence in the same session. **JSON** exports timing data manually. See the [controls guide](CONTROLS.en.md) for resume conditions, preview limits and preferences.
 
-- У завершённого кадра отображаются время, сэмплы при их наличии и имя записанного файла.
-- Для текущего кадра показываются полученные данные рендера, для будущего — состояние ожидания.
-- У многослойного EXR берётся первый найденный Combined RGB, у обычного EXR — RGB.
-- Alpha выбранной группы отображается отдельной чёрно-белой миниатюрой.
-- Список EXR охватывает каналы всех частей файла, включая компоненты и тип данных. Длинный список прокручивается колёсиком над столбцом.
-- Для остальных поддерживаемых изображений выводятся RGB и отдельная Alpha, если она записана в файле.
+## Build from source
 
-Миниатюры появляются после короткой задержки при наведении. После F12 доступно превью несохранённого кадра с Combined, Alpha и каналами. Временная копия создаётся один раз после рендера и удаляется перед следующим рендером, при смене файла или отключении аддона. Для крупных кадров создание превью может занять время.
-
-## Управление
-
-| Элемент | Действие |
-| --- | --- |
-| <img src="docs/images/controls/stop.png" width="44" height="44" alt="Остановить" title="Остановить"> | Остановить рендер одним нажатием |
-| <img src="docs/images/controls/render.png" width="44" height="44" alt="Render" title="Render"> | Запустить последнюю задачу заново |
-| <img src="docs/images/controls/continue.png" width="44" height="44" alt="Continue Render" title="Continue Render"> | Повторить прерванный кадр и продолжить последовательность изображений |
-| <img src="docs/images/controls/render.png" width="44" height="44" alt="Открыть окно рендера" title="Открыть окно рендера"> | Открыть штатное окно результата Blender во время рендера |
-| <img src="docs/images/controls/result.png" width="44" height="44" alt="Render Result" title="Render Result"> | Открыть Render Result после завершения рендера |
-| <img src="docs/images/controls/pin.png" width="36" height="36" alt="Не закреплено" title="Не закреплено"> <img src="docs/images/controls/pin-active.png" width="36" height="36" alt="Закреплено" title="Закреплено"> | Переключить закрепление поверх других окон |
-| <img src="docs/images/controls/sound.png" width="44" height="44" alt="Звук" title="Звук"> | Включить или выключить звук завершения |
-| <img src="docs/images/controls/output.png" width="44" height="44" alt="Output" title="Output"> | Открыть папку вывода |
-| <img src="docs/images/controls/json.png" width="44" height="44" alt="JSON" title="JSON"> | Сохранить итоговую статистику |
-| <img src="docs/images/controls/collapse.png" width="36" height="36" alt="Свернуть" title="Свернуть"> <img src="docs/images/controls/expand.png" width="36" height="36" alt="Развернуть" title="Развернуть"> | Свернуть или развернуть монитор |
-
-Прерванный кадр рассчитывается с начала. Состояние сэмплов не сохраняется. Продолжение видеозаписи не поддерживается.
-
-## Установка
-
-1. Скачайте [render_monitor-0.9.2.zip](https://github.com/OZazello/blender-render-monitor/releases/download/v0.9.2/render_monitor-0.9.2.zip).
-2. После завершения текущего рендера откройте **Edit → Preferences → Add-ons**.
-3. В меню Add-ons выберите **Install from Disk** и укажите ZIP аддона.
-4. Включите **Render Monitor**.
-5. Запустите рендер или откройте **Render → Render Monitor**.
-
-Архив содержит готовый аддон.
-
-В настройках Render Monitor доступны открытие в свёрнутом виде, закрепление поверх окон, звук завершения, выбор собственного аудиофайла и его прослушивание. Встроенный сигнал — короткая трёхнотная мелодия. Кнопки в открытом мониторе позволяют временно переключать звук и закрепление.
-
-## Совместимость и ограничения
-
-Проверено в **Blender 5.2.5 LTS stable на Windows 11**. Сэмплы проверены в Cycles и Eevee, Remaining — в Cycles. Скриншоты на этой странице получены при реальном рендере 100 кадров предоставленной демонстрационной сцены в Eevee.
-
-- Во время продолжения временно меняется начало диапазона. Дождитесь окончания перед сохранением файла Blender.
-- Пока монитор открыт, не меняйте сцену и диапазон между остановкой и продолжением.
-- История относится к текущей сессии и сбрасывается при смене файла или отключении аддона.
-- Для EXR используется упрощённое преобразование линейного RGB в sRGB. Цвет миниатюры может отличаться от Render Result с AgX или другим преобразованием.
-- Синхронный запуск может блокировать обновления интерфейса. В фоновом режиме аддон не запускается.
-
-Размер окна и закрепление сохраняются локально.
+Run `python build.py` in the repository root to package the Free add-on as an installable ZIP.

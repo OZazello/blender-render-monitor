@@ -9,6 +9,7 @@ window = area = handle = None
 pinned = False
 previous = None
 user = None
+SCREEN_MARKER = "render_monitor_window"
 if sys.platform == "win32":
     import ctypes as c
     from ctypes import wintypes as w
@@ -158,7 +159,7 @@ def ensure_bottom():
 
 
 
-def show():
+def show(*, render_start=False):
     global area, window, handle, pinned, previous
     if exists() and area in list(window.screen.areas) and area.type == "INFO":
         if handle:
@@ -169,11 +170,19 @@ def show():
     release()
     before = list(bpy.context.window_manager.windows)
     old = user.GetActiveWindow() if user else None
+    # window_new can raise the main window and rename Blender Render.
+    render_view = None
+    if render_start and old:
+        title = c.create_unicode_buffer(256)
+        user.GetWindowTextW(w.HWND(old), title, len(title))
+        if title.value == "Blender Render":
+            render_view = w.HWND(old)
     if "FINISHED" not in bpy.ops.wm.window_new():
         raise RuntimeError("Blender refused window_new")
     window = next(win for win in bpy.context.window_manager.windows if win not in before)
     area = max(window.screen.areas, key=lambda a: a.width*a.height)
     area.type = "INFO"
+    window.screen[SCREEN_MARKER] = True
     with bpy.context.temp_override(window=window, area=area):
         area.spaces.active.show_region_header = True
     ensure_bottom()
@@ -190,6 +199,11 @@ def show():
                 topmost(prefs.pin)
                 if prefs.mode == "COMPACT" and not bpy.app.timers.is_registered(start_compact):
                     bpy.app.timers.register(start_compact, first_interval=.18)
+            if render_view:
+                # HWND_TOP keeps Render View non-topmost below a pinned monitor.
+                no_activate_move_size = 0x10 | 0x02 | 0x01
+                user.SetWindowPos(render_view, 0 if pinned else handle,
+                                  0, 0, 0, 0, no_activate_move_size)
 
 
 def release():
@@ -204,6 +218,32 @@ def release():
     expanded = None
     window = area = handle = previous = None
     pinned = False
+
+
+def close():
+    """Close only the window owned by this running monitor."""
+    target = window if exists() else None
+    release()
+    if target and len(bpy.context.window_manager.windows) > 1:
+        with bpy.context.temp_override(window=target):
+            bpy.ops.wm.window_close()
+
+
+def close_saved():
+    """Discard marked monitor windows restored from a blend's saved UI."""
+    for candidate in list(bpy.context.window_manager.windows):
+        screen = candidate.screen
+        if (candidate != window and screen.get(SCREEN_MARKER) and len(screen.areas) == 1
+                and screen.areas[0].type == "INFO"
+                and len(bpy.context.window_manager.windows) > 1):
+            with bpy.context.temp_override(window=candidate):
+                bpy.ops.wm.window_close()
+
+
+@bpy.app.handlers.persistent
+def after_load(*_):
+    if not bpy.app.timers.is_registered(close_saved):
+        bpy.app.timers.register(close_saved, first_interval=.1)
 
 def origin():
     rect = w.RECT()
